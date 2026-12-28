@@ -1,0 +1,31 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests --logger "console;verbosity=normal"
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Run every method on the example
+        run: |
+          dotnet build src/Cli -v q
+          for method in jacobi seidel sor lu qr; do
+            echo "== $method"
+            dotnet run --no-build --project src/Cli -- $method examples/A.txt examples/b.txt
+          done
+      - name: Jacobi does not converge here, Gauss-Seidel does
+        run: |
+          if dotnet run --no-build --project src/Cli -- jacobi examples/A-jacobi-fails.txt examples/b-jacobi-fails.txt; then exit 1; fi
+          dotnet run --no-build --project src/Cli -- seidel examples/A-jacobi-fails.txt examples/b-jacobi-fails.txt
